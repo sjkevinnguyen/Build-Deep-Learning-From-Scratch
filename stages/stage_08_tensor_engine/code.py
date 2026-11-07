@@ -65,17 +65,17 @@ class Tensor:
         Wrap via ``self._make_tensor(...)`` (== ``type(self)(...)``) so a coerced raw
         operand becomes THIS instance's runtime class, keeping a subclass alive across
         the chain (same reason the node-building ops route through ``_make_tensor``)."""
-        raise NotImplementedError("TODO: wrap non-Tensor operands via self._make_tensor(...)")
+        return self._make_tensor(other)
 
     @classmethod
     def from_value(cls, v) -> "Tensor":
         """Bridge a stage_05 scalar `Value` into a 0-d `Tensor` leaf (lifts v.data only)."""
-        raise NotImplementedError("TODO: implement the Value -> 0-d Tensor leaf bridge")
+        return Tensor(data=v.data)
 
     @property
     def shape(self) -> Tuple[int, ...]:
         """Shape of the underlying data array."""
-        raise NotImplementedError("TODO: return self.data.shape")
+        return self.data.shape
 
     def reshape(self, *shape: int) -> "Tensor":
         """Return a Tensor viewing this data under a new shape. z = self.reshape(shape).
@@ -87,7 +87,13 @@ class Tensor:
         Accepts dims as varargs (`t.reshape(2, 3)`) or one tuple (`t.reshape((2, 3))`),
         and a `-1` placeholder NumPy infers (`t.reshape(-1)` flattens).
         Build the child via ``self._make_tensor(...)`` so a subclass survives the chain."""
-        raise NotImplementedError("TODO: reshape forward via self._make_tensor + _backward (reshape grad back to self.shape)")
+        if isinstance(shape, Tuple):
+            shape = shape[0]
+        out = self._make_tensor(self.data.reshape(shape), _prev=(self,), _op="reshape")
+        def _backward():
+            self.grad += out.grad.reshape(self.shape)
+        out._backward = _backward
+        return out
 
     def transpose(self) -> "Tensor":
         """Return a Tensor viewing this data with its axes reversed (np `.T`).
