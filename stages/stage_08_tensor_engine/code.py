@@ -41,7 +41,11 @@ class Tensor:
     ) -> None:
         """Wrap `data` as a float64 ndarray and init an autodiff node
         (data, grad zeros, _prev, _op, _backward no-op leaf)."""
-        raise NotImplementedError("TODO: store data/grad/_prev/_op/_backward")
+        self.data = np.asarray(data, dtype=np.float64)
+        self.grad = np.zeros_like(self.data)
+        self._prev = _prev
+        self._op = _op
+        self._backward = lambda: None
 
     def _make_tensor(self, *args, **kwargs) -> "Tensor":
         """Build a result node of THIS instance's runtime class.
