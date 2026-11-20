@@ -120,7 +120,10 @@ class Tensor:
     def _accumulate(grad_into: "Tensor", incoming: np.ndarray) -> None:
         """Add `incoming` into grad_into.grad; sum-to-scalar if grad_into is 0-d
         (the only broadcast case this stage allows; full reduction is stage_11)."""
-        raise NotImplementedError("TODO: sum-to-scalar for 0-d operand, else +=")
+        if grad_into.shape == (): #0-d
+            grad_into.grad += np.sum(incoming)
+        else:
+            grad_into.grad += incoming
 
     # elementwise ops (equal-shaped operands only this stage)
     # Every op below builds its result via ``self._make_tensor(...)`` (NOT a bare
