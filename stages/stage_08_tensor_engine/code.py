@@ -65,6 +65,8 @@ class Tensor:
         Wrap via ``self._make_tensor(...)`` (== ``type(self)(...)``) so a coerced raw
         operand becomes THIS instance's runtime class, keeping a subclass alive across
         the chain (same reason the node-building ops route through ``_make_tensor``)."""
+        if isinstance(other, Tensor):
+            return other
         return self._make_tensor(other)
 
     @classmethod
@@ -106,7 +108,7 @@ class Tensor:
         #raise NotImplementedError("TODO: transpose forward via self._make_tensor + _backward (transpose grad back)")
         out = self._make_tensor(self.data.T, _prev=(self,), _op="T")
         def _backward():
-                self.grad += out.grad.T
+            self.grad += out.grad.T
         out._backward = _backward
         return out
 
@@ -130,7 +132,13 @@ class Tensor:
     # ``Tensor(...)``) so the node carries the caller's runtime class through the graph.
     def __add__(self, other: Operand) -> "Tensor":
         """Elementwise add (build via self._make_tensor; route both grads through Tensor._accumulate)."""
-        raise NotImplementedError("TODO: implement add via self._make_tensor + its _backward")
+        other = self._coerce(other)
+        out = self._make_tensor(self.data + other.data, _prev=(self, other), _op="+")
+        def _backward():
+            Tensor._accumulate(self, out.grad)
+            Tensor._accumulate(other, out.grad)
+        out._backward = _backward
+        return out
 
     def __mul__(self, other: Operand) -> "Tensor":
         """Elementwise multiply (build via self._make_tensor; route both grads through Tensor._accumulate)."""
