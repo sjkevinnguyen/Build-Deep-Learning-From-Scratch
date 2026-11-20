@@ -103,12 +103,18 @@ class Tensor:
         upstream grad back (`out.grad.T`) and accumulate into `self.grad`.
         Needed from stage_28 on: self-attention computes scores as `Q @ K.T`.
         Build the child via ``self._make_tensor(...)`` so a subclass survives."""
-        raise NotImplementedError("TODO: transpose forward via self._make_tensor + _backward (transpose grad back)")
+        #raise NotImplementedError("TODO: transpose forward via self._make_tensor + _backward (transpose grad back)")
+        out = self._make_tensor(self.data.T, _prev=(self,), _op="T")
+        def _backward():
+                self.grad += out.grad.T
+        out._backward = _backward
+        return out
+
 
     @property
     def T(self) -> "Tensor":
         """Transpose property: `t.T` == `t.transpose()` (mirrors NumPy)."""
-        raise NotImplementedError("TODO: return self.transpose()")
+        return self.transpose()
 
     @staticmethod
     def _accumulate(grad_into: "Tensor", incoming: np.ndarray) -> None:
