@@ -87,7 +87,7 @@ class Tensor:
         Accepts dims as varargs (`t.reshape(2, 3)`) or one tuple (`t.reshape((2, 3))`),
         and a `-1` placeholder NumPy infers (`t.reshape(-1)` flattens).
         Build the child via ``self._make_tensor(...)`` so a subclass survives the chain."""
-        if isinstance(shape, Tuple):
+        if isinstance(shape[0], Tuple):
             shape = shape[0]
         out = self._make_tensor(self.data.reshape(shape), _prev=(self,), _op="reshape")
         def _backward():
@@ -204,4 +204,4 @@ class Tensor:
 
     def __repr__(self) -> str:
         """Return 'Tensor(data=..., grad=...)'."""
-        raise NotImplementedError("TODO: return formatted repr with data and grad")
+        return f"Value(data={self.data}, grad={self.grad})"
