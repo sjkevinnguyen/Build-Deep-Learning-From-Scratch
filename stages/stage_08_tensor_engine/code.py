@@ -213,7 +213,26 @@ class Tensor:
     def backward(self) -> None:
         """Reverse-mode autodiff: topo-sort, seed grad=ones, reverse-walk _backward
         (grads accumulate with `+=` so reused tensors sum their contributions)."""
-        raise NotImplementedError("TODO: topo-sort, seed grad, reverse-iterate _backward")
+        #raise NotImplementedError("TODO: topo-sort, seed grad, reverse-iterate _backward")
+        
+        def topo_sort(root: Tensor):
+            order = []
+            visited = set()
+            def build(t: "Tensor") -> None:
+                if t not in visited:
+                    visited.add(t)
+                    for child in t._prev:
+                        build(child)
+                    order.append(t)
+            build(root)
+            return order
+
+        topo = topo_sort(self)
+        self.grad = np.ones_like(self.data)
+        for t in reversed(topo): 
+            t._backward()
+
+
 
     def zero_grad(self) -> None:
         """Reset this tensor's gradient to zeros (same shape as data)."""
