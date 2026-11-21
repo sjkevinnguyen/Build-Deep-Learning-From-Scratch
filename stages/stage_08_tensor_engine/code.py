@@ -249,7 +249,7 @@ class Tensor:
 
     def zero_grad(self) -> None:
         """Reset this tensor's gradient to zeros (same shape as data)."""
-        raise NotImplementedError("TODO: self.grad = np.zeros_like(self.data)")
+        self.grad = np.zeros_like(self.data)
 
     def __repr__(self) -> str:
         """Return 'Tensor(data=..., grad=...)'."""
