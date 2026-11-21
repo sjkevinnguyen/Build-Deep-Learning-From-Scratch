@@ -159,7 +159,13 @@ class Tensor:
 
     def relu(self) -> "Tensor":
         """Elementwise ReLU. z = max(0, self) (build via self._make_tensor)."""
-        raise NotImplementedError("TODO: implement relu via self._make_tensor + its _backward")
+        x = self.data
+        t = np.maximum(0, x)
+        out = self._make_tensor(t, _prev=(self,), _op="relu")
+        def _backward():
+            Tensor._accumulate(self, (x > 0).astype(float) * out.grad)
+        out._backward = _backward   
+        return out
 
     def tanh(self) -> "Tensor":
         """Elementwise tanh. z = tanh(self); local grad g * (1 - z**2) (build via self._make_tensor)."""
