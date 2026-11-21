@@ -150,8 +150,12 @@ class Tensor:
         return out
 
     def __pow__(self, c: Union[int, float]) -> "Tensor":
-        """Raise to a CONSTANT power. z = self ** c (build via self._make_tensor)."""
-        raise NotImplementedError("TODO: implement pow-by-constant via self._make_tensor + its _backward")
+        """Raise to a CONSTANT power. z = self ** c (build via self._make_tensor)."""             
+        out = self._make_tensor(self.data ** c, _prev=(self,), _op=f"**{c}")
+        def _backward():                        
+            Tensor._accumulate(self, (c * self.data ** (c - 1)) * out.grad)  
+        out._backward = _backward                  
+        return out
 
     def relu(self) -> "Tensor":
         """Elementwise ReLU. z = max(0, self) (build via self._make_tensor)."""
