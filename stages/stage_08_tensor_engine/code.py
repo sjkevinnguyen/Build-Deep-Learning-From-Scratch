@@ -105,7 +105,6 @@ class Tensor:
         upstream grad back (`out.grad.T`) and accumulate into `self.grad`.
         Needed from stage_28 on: self-attention computes scores as `Q @ K.T`.
         Build the child via ``self._make_tensor(...)`` so a subclass survives."""
-        #raise NotImplementedError("TODO: transpose forward via self._make_tensor + _backward (transpose grad back)")
         out = self._make_tensor(self.data.T, _prev=(self,), _op="T")
         def _backward():
             self.grad += out.grad.T
@@ -142,7 +141,13 @@ class Tensor:
 
     def __mul__(self, other: Operand) -> "Tensor":
         """Elementwise multiply (build via self._make_tensor; route both grads through Tensor._accumulate)."""
-        raise NotImplementedError("TODO: implement mul via self._make_tensor + its _backward")
+        other = self._coerce(other)               
+        out = self._make_tensor(self.data * other.data, _prev=(self, other), _op="*")
+        def _backward():                        
+            Tensor._accumulate(self,  out.grad * other.data)  
+            Tensor._accumulate(other, out.grad * self.data)    
+        out._backward = _backward                  
+        return out
 
     def __pow__(self, c: Union[int, float]) -> "Tensor":
         """Raise to a CONSTANT power. z = self ** c (build via self._make_tensor)."""
@@ -231,8 +236,6 @@ class Tensor:
         self.grad = np.ones_like(self.data)
         for t in reversed(topo): 
             t._backward()
-
-
 
     def zero_grad(self) -> None:
         """Reset this tensor's gradient to zeros (same shape as data)."""
