@@ -169,15 +169,33 @@ class Tensor:
 
     def tanh(self) -> "Tensor":
         """Elementwise tanh. z = tanh(self); local grad g * (1 - z**2) (build via self._make_tensor)."""
-        raise NotImplementedError("TODO: implement tanh via self._make_tensor + its _backward")
+        x = self.data
+        t = (np.exp(2*x)-1)/(np.exp(2*x)+1)
+        out = self._make_tensor(t, _prev=(self,), _op='tanh')
+        def _backward():
+            Tensor._accumulate(self, (1-t**2) * out.grad)
+        out._backward = _backward
+        return out
 
     def exp(self) -> "Tensor":
         """Elementwise exp. z = exp(self); local grad g * z (build via self._make_tensor)."""
-        raise NotImplementedError("TODO: implement exp via self._make_tensor + its _backward")
+        x = self.data
+        t = np.exp(x)
+        out = self._make_tensor(t, _prev=(self,), _op='exp')
+        def _backward():
+             Tensor._accumulate(self, t * out.grad)
+        out._backward = _backward
+        return out
 
     def log(self) -> "Tensor":
         """Elementwise natural log. z = log(self); local grad g / self (build via self._make_tensor)."""
-        raise NotImplementedError("TODO: implement log via self._make_tensor + its _backward")
+        x = self.data
+        t = np.log(x)
+        out = self._make_tensor(t, _prev=(self,), _op='log')
+        def _backward():
+            Tensor._accumulate(self, out.grad/x)
+        out._backward = _backward
+        return out
 
     def __matmul__(self, other: Operand) -> "Tensor":
         """Matrix product z = self @ other (the ``@`` operator).
