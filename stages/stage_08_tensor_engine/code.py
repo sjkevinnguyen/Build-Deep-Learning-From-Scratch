@@ -151,7 +151,7 @@ class Tensor:
 
     def __pow__(self, c: Union[int, float]) -> "Tensor":
         """Raise to a CONSTANT power. z = self ** c (build via self._make_tensor)."""             
-        out = self._make_tensor(self.data ** c, _prev=(self,), _op=f"**{c}")
+        out = self._make_tensor(self.data ** c, _prev=(self,), _op="**")
         def _backward():                        
             Tensor._accumulate(self, (c * self.data ** (c - 1)) * out.grad)  
         out._backward = _backward                  
