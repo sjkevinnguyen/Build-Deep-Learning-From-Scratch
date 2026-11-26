@@ -211,7 +211,25 @@ class Tensor:
         grad matches its operand's original shape. (No general broadcasting
         beyond this 1-D<->2-D promotion; that arrives in stage_11.)
         Build the result via ``self._make_tensor(...)`` so a subclass survives the chain."""
-        raise NotImplementedError("TODO: matmul via self._make_tensor + _backward; promote 1-D operands, then G@B.T / A.T@G")
+        # raise NotImplementedError("TODO: matmul via self._make_tensor + _backward;
+        # promote 1-D operands, then G@B.T / A.T@G")
+        
+        A_shape = self.shape
+        B_shape = other.shape
+
+        out = self._make_tensor(self@other, _prev=(self, other), _op='matmul')
+
+        def _backward():
+            if len(A_shape) == 1:
+                self.reshape(1, self.shape[0])
+            if len(B_shape) == 1:
+                other.reshape(self.shape[0], 1)
+            Tensor._accumulate(self, self.transpose.data@out.grad)
+            Tensor._accumulate(other, out.grad@other.transpose.data)
+            self.reshape(A_shape)
+            other.reshape(B_shape)
+        out._backward = _backward
+        return out
 
     # ops derived from the primitives above (no new _backward)
     def __neg__(self) -> "Tensor":
