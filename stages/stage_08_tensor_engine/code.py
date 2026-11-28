@@ -213,52 +213,73 @@ class Tensor:
         Build the result via ``self._make_tensor(...)`` so a subclass survives the chain."""
         # raise NotImplementedError("TODO: matmul via self._make_tensor + _backward;
         # promote 1-D operands, then G@B.T / A.T@G")
-        
-        A_shape = self.shape
-        B_shape = other.shape
 
-        out = self._make_tensor(self@other, _prev=(self, other), _op='matmul')
+        out = self._make_tensor(np.matmul(self.data, other.data), _prev=(self, other), _op='@')
 
         def _backward():
-            if len(A_shape) == 1:
-                self.reshape(1, self.shape[0])
-            if len(B_shape) == 1:
-                other.reshape(self.shape[0], 1)
-            Tensor._accumulate(self, self.transpose.data@out.grad)
-            Tensor._accumulate(other, out.grad@other.transpose.data)
-            self.reshape(A_shape)
-            other.reshape(B_shape)
+            a_data = self.data
+            b_data = other.data
+
+            a_data_shape = self.shape
+            b_data_shape = other.shape
+            out_grad = out.grad
+
+            # (n,) @ (n,) = () => (1, 1)
+            if len(a_data_shape) == 1 and len(b_data_shape) == 1:
+                n = a_data_shape[0]
+                a_data = np.reshape(a_data, (1, n))
+                b_data = np.reshape(b_data, (n, 1))
+                out_grad = np.reshape(out_grad, (1,1))
+
+            # (n,) @ (n,m) = (m,) => (1,m)
+            elif len(a_data_shape) == 1:  
+                m = b_data_shape[1]
+                a_data = np.reshape(a_data, (1, a_data_shape[0]))
+                out_grad = np.reshape(out_grad, (1, m))
+            
+            # (b,n) @ (n,) = (b,) => (b,1)
+            elif len(b_data_shape) == 1:
+                b = a_data_shape[0]
+                b_data = np.reshape(b_data, (b_data_shape[0], 1))
+                out_grad = np.reshape(out_grad, (b, 1))
+            
+            dLdA = out_grad@np.transpose(b_data)
+            dLdB = np.transpose(a_data)@out_grad
+
+            Tensor._accumulate(self, np.reshape(dLdA, a_data_shape))
+            Tensor._accumulate(other, np.reshape(dLdB, b_data_shape))
+
         out._backward = _backward
         return out
 
     # ops derived from the primitives above (no new _backward)
     def __neg__(self) -> "Tensor":
         """-self, implemented as self * -1."""
-        raise NotImplementedError("TODO: return self * -1")
+        return self * -1
 
     def __sub__(self, other: Operand) -> "Tensor":
         """self - other, implemented as self + (-other)."""
-        raise NotImplementedError("TODO: return self + (-coerced other)")
+        return self + -self._coerce(other)
 
     def __rsub__(self, other: Operand) -> "Tensor":
         """other - self (for `number - tensor`)."""
-        raise NotImplementedError("TODO: return coerced(other) - self")
+        return self._coerce(other) - self
 
     def __truediv__(self, other: Operand) -> "Tensor":
         """self / other, implemented as self * other ** -1."""
-        raise NotImplementedError("TODO: return self * (coerced(other) ** -1)")
+        return self * (self._coerce(other) ** -1)
 
     def __rtruediv__(self, other: Operand) -> "Tensor":
         """other / self (for `number / tensor`)."""
-        raise NotImplementedError("TODO: return coerced(other) * (self ** -1)")
+        return self._coerce(other) * (self ** -1)
 
     def __radd__(self, other: Operand) -> "Tensor":
         """Reflected add so `number + tensor` works."""
-        raise NotImplementedError("TODO: return self + other")
+        return self + other
 
     def __rmul__(self, other: Operand) -> "Tensor":
         """Reflected mul so `number * tensor` works."""
-        raise NotImplementedError("TODO: return self * other")
+        return self * other
 
     # autodiff
     def backward(self) -> None:
