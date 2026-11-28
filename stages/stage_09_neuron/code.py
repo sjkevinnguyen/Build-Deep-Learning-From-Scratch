@@ -22,8 +22,8 @@ class Neuron:
         """Construct leaf params: w shape (n_in,), scalar bias b=0; activation in {tanh, relu, none}."""
         # TODO: validate activation, build RNG, init w/b as leaf Tensors, store config
         rng = np.random.default_rng(seed)
-        self.w = Tensor(data=np.random(n_in,))
-        self.b = Tensor(data=np.random())
+        self.w = Tensor(data=rng.random(n_in,))
+        self.b = Tensor(data=rng.random())
         self.activation = activation
 
     def __call__(self, x) -> "Stage8_Tensor":
