@@ -21,7 +21,10 @@ class Neuron:
     def __init__(self, n_in: int, activation: str = "tanh", seed: int | None = None):
         """Construct leaf params: w shape (n_in,), scalar bias b=0; activation in {tanh, relu, none}."""
         # TODO: validate activation, build RNG, init w/b as leaf Tensors, store config
-        raise NotImplementedError("Neuron.__init__")
+        rng = np.random.default_rng(seed)
+        self.w = Tensor(data=np.random(n_in,))
+        self.b = Tensor(data=np.random())
+        self.activation = activation
 
     def __call__(self, x) -> "Stage8_Tensor":
         """Forward pass: z = x @ w + b then phi(z). x shape (n_in,) or (batch, n_in)."""
@@ -39,3 +42,4 @@ class Neuron:
     def __repr__(self) -> str:
         """e.g. ``Neuron(n_in=3, activation='tanh')``."""
         raise NotImplementedError("Neuron.__repr__")
+ 
