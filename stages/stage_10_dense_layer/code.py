@@ -30,8 +30,12 @@ class Dense:
         bias: bool = True,
         seed: Optional[int] = None,
     ) -> None:
-        # TODO: init leaf Tensors W (n_in, n_out) and b (n_out,); store dims/bias.
-        raise NotImplementedError("Dense.__init__")
+        
+        self.W = [Tensor(n_in) for _ in range(n_out)]
+        self.b = Tensor(np.zeros(shape=(n_in,))) if bias else None
+        self.n_in = n_in
+        self.n_out = n_out
+        self.bias = bias
 
     def __call__(self, x: "Tensor") -> "Tensor":
         """Forward affine pass; (n_in,) -> (n_out,) or (B, n_in) -> (B, n_out).
