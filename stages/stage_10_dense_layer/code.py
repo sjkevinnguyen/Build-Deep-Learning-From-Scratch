@@ -48,8 +48,7 @@ class Dense:
 
     def parameters(self) -> List["Tensor"]:
         """Return learnable params: [W, b] with bias, else [W]."""
-        # TODO: return the parameter list.
-        raise NotImplementedError("Dense.parameters")
+        return [self.W] if self.bias else [self.W, self.b]
 
     def zero_grad(self) -> None:
         """Reset every parameter's gradient to zeros."""
