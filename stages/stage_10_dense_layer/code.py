@@ -57,5 +57,4 @@ class Dense:
         raise NotImplementedError("Dense.zero_grad")
 
     def __repr__(self) -> str:
-        # TODO: summarize n_in, n_out, bias.
-        raise NotImplementedError("Dense.__repr__")
+        return f"Dense(n_in={self.n_in}, n_out={self.n_out}, bias={self.bias})"
