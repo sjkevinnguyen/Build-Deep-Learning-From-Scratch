@@ -32,8 +32,8 @@ class Dense:
     ) -> None:
         if seed:
             np.random.seed(seed)
-        self.W = [Tensor(data=[np.random.uniform(-1,1) for _ in range(n_in)]) for _ in range(n_out)]
-        self.b = Tensor(np.zeros(shape=(n_in,))) if bias else None
+        self.W = Tensor(data=[[np.random.uniform(-1,1) for _ in range(n_out)]for _ in range(n_in)])
+        self.b = Tensor(np.zeros(shape=(n_out,))) if bias else None
         self.n_in = n_in
         self.n_out = n_out
         self.bias = bias
@@ -44,12 +44,17 @@ class Dense:
         Bias is expanded to (B, n_out) via Tensor ops (no broadcasting backward
         until stage_11), e.g. ``ones((B, 1)) @ b.reshape(1, n_out)``.
         """
-        # TODO: implement the forward pass; let Tensor.backward supply gradients.
-        raise NotImplementedError("Dense.__call__")
+        if x.shape == (self.n_in,):
+            x.reshape(1, self.n_in)
+        if self.b:
+            out = x @ self.W + (np.ones(x.shape[0], 1) @ self.b.reshape(1, self.n_out))
+        else:
+            out = x @ self.W
+        return out
 
     def parameters(self) -> List["Tensor"]:
         """Return learnable params: [W, b] with bias, else [W]."""
-        return [self.W] if self.bias else [self.W, self.b]
+        return [self.W, self.b] if self.bias else [self.W]
 
     def zero_grad(self) -> None:
         """Reset every parameter's gradient to zeros."""
