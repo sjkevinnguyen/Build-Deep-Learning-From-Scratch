@@ -30,8 +30,9 @@ class Dense:
         bias: bool = True,
         seed: Optional[int] = None,
     ) -> None:
-        
-        self.W = [Tensor(n_in) for _ in range(n_out)]
+        if seed:
+            np.random.seed(seed)
+        self.W = [Tensor(data=[np.random.uniform(-1,1) for _ in range(n_in)]) for _ in range(n_out)]
         self.b = Tensor(np.zeros(shape=(n_in,))) if bias else None
         self.n_in = n_in
         self.n_out = n_out
