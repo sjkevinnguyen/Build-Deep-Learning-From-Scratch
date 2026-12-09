@@ -30,10 +30,10 @@ class Dense:
         bias: bool = True,
         seed: Optional[int] = None,
     ) -> None:
-        if seed:
+        if seed != None:
             np.random.seed(seed)
         self.W = Tensor(data=[[np.random.uniform(-1,1) for _ in range(n_out)]for _ in range(n_in)])
-        self.b = Tensor(np.zeros(shape=(n_out,))) if bias else None
+        self.b = Tensor(data=np.zeros(shape=(n_out,))) if bias else None
         self.n_in = n_in
         self.n_out = n_out
         self.bias = bias
@@ -44,12 +44,18 @@ class Dense:
         Bias is expanded to (B, n_out) via Tensor ops (no broadcasting backward
         until stage_11), e.g. ``ones((B, 1)) @ b.reshape(1, n_out)``.
         """
+        assert isinstance(x, Tensor)
+        x_reshaped = x
         if x.shape == (self.n_in,):
-            x.reshape(1, self.n_in)
-        if self.b:
-            out = x @ self.W + (np.ones(x.shape[0], 1) @ self.b.reshape(1, self.n_out))
+            x_reshaped = x.reshape(1, self.n_in)
+        if self.bias:
+            B = x_reshaped.shape[0]
+            b = Tensor(data=np.ones(shape=(B, 1))) @ self.b.reshape(1, self.n_out)
+            out = x_reshaped @ self.W + b
+            if x.shape == (self.n_in,):
+                return out.reshape(self.n_out,)
         else:
-            out = x @ self.W
+            out = x_reshaped @ self.W
         return out
 
     def parameters(self) -> List["Tensor"]:
@@ -58,8 +64,9 @@ class Dense:
 
     def zero_grad(self) -> None:
         """Reset every parameter's gradient to zeros."""
-        self.W.grad = np.zeros_like(self.W.grad)
-        self.b.grad = np.zeros_like(self.b.grad)
+        self.W.grad = np.zeros_like(self.W.data)
+        if self.bias:
+            self.b.grad = np.zeros_like(self.b.data)
 
     def __repr__(self) -> str:
         return f"Dense(n_in={self.n_in}, n_out={self.n_out}, bias={self.bias})"
