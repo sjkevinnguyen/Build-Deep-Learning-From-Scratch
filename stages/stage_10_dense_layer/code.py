@@ -53,8 +53,8 @@ class Dense:
 
     def zero_grad(self) -> None:
         """Reset every parameter's gradient to zeros."""
-        # TODO: zero each parameter's grad.
-        raise NotImplementedError("Dense.zero_grad")
+        self.W.grad = np.zeros_like(self.W.grad)
+        self.b.grad = np.zeros_like(self.b.grad)
 
     def __repr__(self) -> str:
         return f"Dense(n_in={self.n_in}, n_out={self.n_out}, bias={self.bias})"
